@@ -1,0 +1,16 @@
+﻿據點,角色,數量,每台vCPU,每台RAM_GB,每台系統碟_GB,每台資料碟_GB,說明
+五股,Indexer,3,8,32,80,3000,SSD/NVMe；三台分散宿主
+五股,Manager master,1,4,8,80,100,註冊與同步
+五股,Manager worker,2,8,16,80,300,事件分析與Filebeat
+五股,Dashboard,2,4,8,80,0,驗證登入與切換
+五股,LB,2,2,2,32,0,HAProxy+Keepalived
+台北,Syslog relay,2,2,4,40,200,72h目標依流量重算
+台中,Syslog relay,2,2,4,40,200,72h目標依流量重算
+高雄,Syslog relay,2,2,4,40,200,72h目標依流量重算
+台中DR,Indexer,3,8,32,80,3000,獨立DR非跨站同一叢集
+台中DR,Manager master,1,4,8,80,100,災難切換時接管
+台中DR,Manager worker,2,8,16,80,300,保留足夠啟動資源
+台中DR,Dashboard,2,4,8,80,0,平時限制正式入口
+台中DR,LB,2,2,2,32,0,站內DR VIP
+五股,PBS,1,4,16,80,8000,資料碟8000至16000GB初估；建議獨立故障域
+台中,PBS異地備份,1,4,16,80,8000,資料碟8000至16000GB初估；依實測調整
