@@ -8,7 +8,9 @@
 
 建議「五股站內高可用 HA ＋ 台中異地災難復原 DR ＋ 四地日誌蒐集」。四個既有 PVE 叢集各自維持獨立，不為了 Wazuh 將四地合併成跨 WAN 的 PVE／Corosync／Ceph 叢集。
 
-五股部署三台 Wazuh Indexer、一台 Manager master、兩台 Manager worker、兩台 Dashboard，以及兩台 HAProxy／Keepalived。台中預留同等服務規格的獨立 DR 環境，正常時不接正式 Agent 流量，災難時經人工決策切換。台北、台中、高雄各配置兩台 Syslog relay，收集網路設備日誌並以磁碟佇列暫存；Windows／Linux 端點以 Agent 直接連入五股。
+五股部署三台 Wazuh Indexer、一台 Manager master、兩台 Manager worker、兩台 Dashboard，以及兩台 HAProxy／Keepalived。台中預留同等服務規格的獨立 DR 環境，正常時不接正式 Agent 流量，災難時經人工決策切換。台北、台中、高雄各配置兩台 Syslog relay，收集網路設備日誌並以磁碟佇列暫存；Windows／Linux／macOS 端點依官方支援方式以 Agent 連入五股。四個據點都納入一般使用者桌機、筆電與 VDI，並與伺服器／PVE 主機、網路設備分成三類管理。
+
+詳見[四地使用者電腦、主機與網路設備分類偵測](Wazuh-PVE-使用者電腦與主機網路分類偵測.md)及[四地資產分類盤點表](Wazuh-PVE-四地資產分類盤點表.csv)：以「據點 × 資產類型」建立十二個基本分類，區分收集政策、偵測規則、視圖、告警分派與權限驗收；這是共用平台分類管理，非十二套獨立叢集。
 
 ```mermaid
 flowchart TB
@@ -55,7 +57,7 @@ flowchart TB
 
 | 項目 | 本版規劃基準 |
 |---|---|
-| 受管端點 | 四地合計約 1,000 台，Windows／Linux／PVE 主機及網路設備混合 |
+| 受管端點 | 四地合計約 1,000 個端點／來源，包含一般使用者電腦、伺服器／PVE 主機及網路設備；不是每站各 1,000 台 |
 | 平均告警量 | 200 APS，即每秒進入索引的告警筆數；不等同原始 EPS |
 | 峰值 | 先用平均值 3～5 倍進行壓力測試，再調整 CPU／worker 數量 |
 | 線上索引保存 | 90 天，未包含所有原始日誌全文索引 |
@@ -442,16 +444,16 @@ ip address show
 
 ### 6.7 部署 Agent 與四地群組
 
-先在 master 建立 `taipei`、`wugu`、`taichung`、`kaohsiung` 群組，先各站 5～10 台試點。可從 Dashboard 的 Deploy new agent 產生符合所選 OS／版本的官方命令，接收地址填固定 DNS，註冊地址也用固定 DNS。
+先在 master 建立各站的複合群組：`taipei-workstations`／`taipei-servers`／`taipei-network`，五股改用 `wugu-` 前綴、台中用 `taichung-`、高雄用 `kaohsiung-`，共十二個群組。每站每類選代表來源試點；使用者電腦、主機與網路設備使用不同收集與偵測政策。網路設備多以 Syslog 來源分類，network 群組可指派專用 relay，不能當成設備逐台 Agent 註冊證明。可從 Dashboard 的 Deploy new agent 產生符合所選 OS／版本的官方命令，接收地址填固定 DNS，註冊地址也用固定 DNS。
 
-Debian／Ubuntu Agent 範例：先依官方流程加入 Wazuh 簽章 key 與 signed-by APT repo，核對 key fingerprint 後執行：
+台北一般使用者 Linux 電腦的 Debian／Ubuntu Agent 範例；若為伺服器則改用 `taipei-servers`，其他站改用對應前綴：先依官方流程加入 Wazuh 簽章 key 與 signed-by APT repo，核對 key fingerprint 後執行：
 
 ```bash
 # 版本僅作範例；部署前核對實際可用套件與 Manager 版本
 apt-cache policy wazuh-agent
 WAZUH_MANAGER='wazuh-ingest.example.internal' \
 WAZUH_REGISTRATION_SERVER='wazuh-enroll.example.internal' \
-WAZUH_AGENT_GROUP='taipei' \
+WAZUH_AGENT_GROUP='taipei-workstations' \
 apt-get install -y wazuh-agent='<核定完整套件版本>'
 systemctl daemon-reload
 systemctl enable --now wazuh-agent
@@ -561,10 +563,11 @@ PBS 至少排程備份、同步、verify、prune／garbage collection，備份�
 
 ## 8. 驗收與分階段上線
 
-先完成五股基礎建置，再四地試點、HA 測試、台中 DR 還原與切換，最後分批上線。正式流量未移轉前完成以下驗收：
+先完成五股基礎建置，再四地三類資產試點、分類／權限驗收、HA 測試、台中 DR 還原與切換，最後分批上線。正式流量未移轉前完成以下驗收：
 
 | 測試 | 操作 | 通過條件 |
 |---|---|---|
+| 四地三類分類 | 每站分別測試使用者電腦、主機與網路設備，確認分類、規則、通知與權限 | 十二類清冊可追蹤；Syslog 保留設備來源；直接 API 也無越權 |
 | 中央健康 | 檢查 manager cluster／Indexer nodes | 1 master＋2 workers、3 Indexers、重要索引 replica 已分配 |
 | 端到端偵測 | 測試機產生經核定登入失敗／FIM 測試事件 | 本機事件 → Agent → worker → alert → Indexer → UI 全鏈可追蹤 |
 | worker HA | 維護窗口停一台 worker | Agent 改連，事件恢復並量測缺口／積壓，另一台負載可承受 |
@@ -635,7 +638,7 @@ POST /_cluster/allocation/explain
 
 | 頻率 | 工作 | 檢查證據 |
 |---|---|---|
-| 每日 | 四地 Agent 在線率、事件延遲、嚴重告警、Indexer 健康、磁碟、relay queue、備份 | 值班紀錄、缺線清單、最後成功索引與異地備份時間 |
+| 每日 | 按據點與三類資產分別檢查，網路設備另看最後日誌時間；四地 Agent 在線率、事件延遲、嚴重告警、Indexer 健康、磁碟、relay queue、備份 | 值班紀錄、缺線清單、最後成功索引與異地備份時間 |
 | 每週 | 事件／告警成長、掉事件計數、規則誤報、未知設備、弱點情報更新、PBS verify | 趨勢圖、異常修正工單、verify 結果 |
 | 每月 | 隔離還原抽測、帳號／RBAC、憑證到期、ISM／retention、容量預測 | 可查的還原事件、權限覆核、剩餘 90 天容量預測 |
 | 每季 | worker／LB／單 Indexer 故障演練、五股→台中 DR、回切與通知測試 | 實測 RTO／RPO、缺口清單、復原後對帳 |
@@ -671,5 +674,7 @@ PVE HA／PBS 的具體 UI 與命令依你目前版本核對，以下作為實施
 
 - [Proxmox VE Administration Guide](https://pve.proxmox.com/pve-docs/pve-admin-guide.html)
 - [Proxmox Backup Server 文件](https://pbs.proxmox.com/docs/)
+
+一般使用者電腦、主機與網路分類的補充設計、部署步驟、容量影響與驗收，見同目錄的分類偵測文件；仍待實機套用與測試。
 
 本文件已檢查容量公式與 VM 資源加總；所有實機功能、安裝命令與故障演練仍待在你的測試／正式 PVE 環境執行。沒有因文件完成而宣告環境已部署、備份可還原或已達成 SLA。

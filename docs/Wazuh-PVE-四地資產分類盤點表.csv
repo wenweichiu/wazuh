@@ -1,0 +1,13 @@
+﻿據點,資產類型,建議群組,資產數量_待填,OS或廠牌_待填,收集方式,管理負責人_待填,平均APS_待量測,尖峰EPS_待量測,保存天數_待核定,備註
+台北,一般使用者電腦,taipei-workstations,,,Wazuh Agent／既有EDR日誌整合,,,,90,含桌機筆電VDI；依OS與實際啟用遙測驗證
+台北,伺服器／PVE主機,taipei-servers,,,Wazuh Agent／系統服務稽核日誌,,,,90,依Windows Server Linux PVE角色設定不同政策
+台北,網路設備,taipei-network,,,Syslog relay／廠牌日誌整合,,,,90,群組可用於專用relay；設備以來源清冊分類非逐台Agent
+五股,一般使用者電腦,wugu-workstations,,,Wazuh Agent／既有EDR日誌整合,,,,90,含桌機筆電VDI；依OS與實際啟用遙測驗證
+五股,伺服器／PVE主機,wugu-servers,,,Wazuh Agent／系統服務稽核日誌,,,,90,依Windows Server Linux PVE角色設定不同政策
+五股,網路設備,wugu-network,,,Syslog relay／廠牌日誌整合,,,,90,群組可用於專用relay；設備以來源清冊分類非逐台Agent
+台中,一般使用者電腦,taichung-workstations,,,Wazuh Agent／既有EDR日誌整合,,,,90,含桌機筆電VDI；依OS與實際啟用遙測驗證
+台中,伺服器／PVE主機,taichung-servers,,,Wazuh Agent／系統服務稽核日誌,,,,90,依Windows Server Linux PVE角色設定不同政策
+台中,網路設備,taichung-network,,,Syslog relay／廠牌日誌整合,,,,90,群組可用於專用relay；設備以來源清冊分類非逐台Agent
+高雄,一般使用者電腦,kaohsiung-workstations,,,Wazuh Agent／既有EDR日誌整合,,,,90,含桌機筆電VDI；依OS與實際啟用遙測驗證
+高雄,伺服器／PVE主機,kaohsiung-servers,,,Wazuh Agent／系統服務稽核日誌,,,,90,依Windows Server Linux PVE角色設定不同政策
+高雄,網路設備,kaohsiung-network,,,Syslog relay／廠牌日誌整合,,,,90,群組可用於專用relay；設備以來源清冊分類非逐台Agent
